@@ -80,6 +80,7 @@ export default function Hero() {
               current === index ? "bg-yellow-400" : "bg-white/50"
             }`}
           />
+          
         ))}
       </div>
     </section>
