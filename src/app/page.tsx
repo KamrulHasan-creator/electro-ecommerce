@@ -1,7 +1,6 @@
 "use client";
 
 import Header from "@/app/components/Header";
-import CartDrawer from "@/app/components/CartDrawer";
 import CategorySidebar from "@/app/components/CategorySidebar";
 import Hero from "@/app/components/Hero";
 import ProductGrid from "@/app/components/ProductGrid";
@@ -14,7 +13,6 @@ export default function Home() {
   return (
     <div>
       <Header />
-      <CartDrawer /> {/* Drawer now controlled via context */}
       <CategorySidebar />
       <Hero />
       <ProductGrid />

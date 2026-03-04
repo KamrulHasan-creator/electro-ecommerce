@@ -203,12 +203,6 @@ export default function AdminDashboard() {
                   <p className="text-green-600 font-bold">৳ {product.price}</p>
                   <p className="text-sm text-gray-500">{product.category}</p>
 
-                  <button
-                    onClick={() => handleDelete(product._id!)}
-                    className="mt-3 bg-red-500 text-white px-3 py-1 rounded"
-                  >
-                    Delete
-                  </button>
                 </div>
               ))}
             </div>

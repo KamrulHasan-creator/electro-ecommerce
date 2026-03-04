@@ -13,17 +13,16 @@ type CartItem = {
 
 type PaymentProps = {
   cartItems: CartItem[];
-  total: number;
+  total?: number;
   paymentMethod: string;
   onClose: () => void;
 };
 
-const VAT_RATE = 0.15; // 15% VAT
-const DELIVERY_CHARGE = 5; // $5 fixed delivery
+const VAT_RATE = 0.15;
+const DELIVERY_CHARGE = 5;
 
 const PaymentComponent: FC<PaymentProps> = ({
   cartItems,
-  total,
   paymentMethod,
   onClose,
 }) => {
@@ -36,20 +35,11 @@ const PaymentComponent: FC<PaymentProps> = ({
 
   const [orderConfirmed, setOrderConfirmed] = useState(false);
 
-  // ===== Currency Format =====
-  const formatCurrency = (amount: number) =>
-    new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-    }).format(amount);
-
-  // ===== Real Time Calculation =====
+  // ===== Real-time calculation =====
   const subtotal = useMemo(
-    () =>
-      cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0),
+    () => cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0),
     [cartItems]
   );
-
   const vatAmount = subtotal * VAT_RATE;
   const grandTotal = subtotal + vatAmount + DELIVERY_CHARGE;
 
@@ -59,67 +49,65 @@ const PaymentComponent: FC<PaymentProps> = ({
     setCodForm({ ...codForm, [e.target.name]: e.target.value });
   };
 
-  // ===== PROFESSIONAL PDF INVOICE =====
+  // ===== Professional PDF invoice =====
   const generatePDF = () => {
     const doc = new jsPDF();
+
     const invoiceNumber = `INV-${Math.floor(Math.random() * 100000)}`;
     const date = new Date().toLocaleDateString();
 
     // Header
     doc.setFillColor(34, 197, 94);
     doc.rect(0, 0, 210, 30, "F");
-
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(18);
     doc.text("Electro E-Commerce", 105, 15, { align: "center" });
-
     doc.setFontSize(10);
     doc.text("Professional Sales Invoice", 105, 23, { align: "center" });
 
+    // Invoice info
     doc.setTextColor(0, 0, 0);
     doc.setFontSize(12);
     doc.text(`Invoice: ${invoiceNumber}`, 14, 40);
     doc.text(`Date: ${date}`, 150, 40);
 
-    // Customer
+    // Customer info
     doc.text("Bill To:", 14, 55);
     doc.text(`Name: ${codForm.name}`, 14, 63);
     doc.text(`Phone: ${codForm.phone}`, 14, 70);
     doc.text(`Email: ${codForm.email}`, 14, 77);
     doc.text(`Address: ${codForm.address}`, 14, 84);
 
-    // Table Header
+    // Table header
     doc.setFillColor(240, 240, 240);
     doc.rect(14, 95, 182, 10, "F");
-
     doc.text("Item", 16, 102);
     doc.text("Qty", 120, 102);
     doc.text("Price", 140, 102);
     doc.text("Total", 170, 102);
 
+    // Table rows
     let y = 112;
-
     cartItems.forEach((item) => {
       doc.text(item.name, 16, y);
       doc.text(`${item.quantity}`, 122, y);
-      doc.text(formatCurrency(item.price), 142, y);
-      doc.text(formatCurrency(item.price * item.quantity), 172, y);
+      doc.text(`$${item.price.toLocaleString()}`, 142, y);
+      doc.text(`$${(item.price * item.quantity).toLocaleString()}`, 172, y);
       y += 10;
     });
 
     doc.line(14, y, 196, y);
     y += 10;
-
-    doc.text(`Subtotal: ${formatCurrency(subtotal)}`, 140, y);
+    doc.text(`Subtotal: $${subtotal.toLocaleString()}`, 140, y);
     y += 8;
-    doc.text(`VAT (15%): ${formatCurrency(vatAmount)}`, 140, y);
+    doc.text(`VAT (15%): $${vatAmount.toLocaleString()}`, 140, y);
     y += 8;
-    doc.text(`Delivery: ${formatCurrency(DELIVERY_CHARGE)}`, 140, y);
+    doc.text(`Delivery: $${DELIVERY_CHARGE.toFixed(2)}`, 140, y);
     y += 10;
-
     doc.setFontSize(14);
-    doc.text(`Grand Total: ${formatCurrency(grandTotal)}`, 140, y);
+    doc.text(`Grand Total: $${grandTotal.toLocaleString()}`, 140, y);
 
+    // Footer
     doc.setFontSize(10);
     doc.text("Thank you for your purchase!", 105, 285, { align: "center" });
 
@@ -133,96 +121,67 @@ const PaymentComponent: FC<PaymentProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex justify-center items-center z-50">
-      <div className="bg-white dark:bg-gray-800 p-6 rounded-xl max-w-md w-full relative shadow-lg overflow-y-auto max-h-[90vh]">
-        <button
-          onClick={onClose}
-          className="absolute top-3 right-3 text-xl font-bold"
-        >
-          ✕
-        </button>
+    <div className="fixed inset-0 bg-gray-50 dark:bg-gray-900 z-50 overflow-y-auto">
+      <div className="max-w-5xl mx-auto py-12 px-4">
+        <div className="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-lg">
 
-        <h2 className="text-xl font-bold mb-4">Checkout</h2>
-
-        {/* Cart Summary */}
-        <div className="space-y-2 max-h-40 overflow-y-auto mb-4">
-          {cartItems.map((item) => (
-            <div key={item.id} className="flex justify-between">
-              <span>
-                {item.name} x {item.quantity}
-              </span>
-              <span>{formatCurrency(item.price * item.quantity)}</span>
-            </div>
-          ))}
-        </div>
-
-        {/* BILLING BREAKDOWN */}
-        <div className="space-y-1 border-t pt-3 text-sm">
-          <div className="flex justify-between">
-            <span>Subtotal</span>
-            <span>{formatCurrency(subtotal)}</span>
-          </div>
-          <div className="flex justify-between">
-            <span>VAT (15%)</span>
-            <span>{formatCurrency(vatAmount)}</span>
-          </div>
-          <div className="flex justify-between">
-            <span>Delivery Charge</span>
-            <span>{formatCurrency(DELIVERY_CHARGE)}</span>
-          </div>
-          <div className="flex justify-between font-bold text-lg border-t pt-2">
-            <span>Grand Total</span>
-            <span>{formatCurrency(grandTotal)}</span>
-          </div>
-        </div>
-
-        {!orderConfirmed && paymentMethod === "cod" && (
-          <form onSubmit={handleCODSubmit} className="mt-4 space-y-3">
-            <input
-              type="text"
-              name="name"
-              placeholder="Full Name"
-              required
-              onChange={handleInput}
-              className="w-full border px-3 py-2 rounded"
-            />
-            <input
-              type="tel"
-              name="phone"
-              placeholder="Phone"
-              required
-              onChange={handleInput}
-              className="w-full border px-3 py-2 rounded"
-            />
-            <input
-              type="email"
-              name="email"
-              placeholder="Email"
-              required
-              onChange={handleInput}
-              className="w-full border px-3 py-2 rounded"
-            />
-            <textarea
-              name="address"
-              placeholder="Address"
-              required
-              onChange={handleInput}
-              className="w-full border px-3 py-2 rounded"
-            />
-            <button
-              type="submit"
-              className="w-full bg-yellow-600 text-white py-2 rounded-lg"
-            >
-              Confirm Order
+          {/* Header */}
+          <div className="flex justify-between items-center mb-6">
+            <h2 className="text-2xl font-bold">Checkout</h2>
+            <button onClick={onClose} className="text-red-500 font-semibold">
+              Back to Cart
             </button>
-          </form>
-        )}
-
-        {orderConfirmed && (
-          <div className="text-center mt-4 text-green-600 font-bold">
-            Order Confirmed! Invoice Downloaded.
           </div>
-        )}
+
+          {/* Cart summary */}
+          <div className="space-y-2 mb-6">
+            {cartItems.map((item) => (
+              <div key={item.id} className="flex justify-between">
+                <span>{item.name} x {item.quantity}</span>
+                <span>${(item.price * item.quantity).toLocaleString()}</span>
+              </div>
+            ))}
+          </div>
+
+          {/* Billing */}
+          <div className="space-y-2 border-t pt-4 mb-6">
+            <div className="flex justify-between">
+              <span>Subtotal</span>
+              <span>${subtotal.toLocaleString()}</span>
+            </div>
+            <div className="flex justify-between">
+              <span>VAT (15%)</span>
+              <span>${vatAmount.toLocaleString()}</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Delivery Charge</span>
+              <span>${DELIVERY_CHARGE.toFixed(2)}</span>
+            </div>
+            <div className="flex justify-between font-bold text-xl border-t pt-2">
+              <span>Grand Total</span>
+              <span>${grandTotal.toLocaleString()}</span>
+            </div>
+          </div>
+
+          {/* COD Form */}
+          {!orderConfirmed && paymentMethod === "cod" && (
+            <form onSubmit={handleCODSubmit} className="space-y-4">
+              <input type="text" name="name" placeholder="Full Name" required onChange={handleInput} className="w-full border px-3 py-2 rounded"/>
+              <input type="tel" name="phone" placeholder="Phone" required onChange={handleInput} className="w-full border px-3 py-2 rounded"/>
+              <input type="email" name="email" placeholder="Email" required onChange={handleInput} className="w-full border px-3 py-2 rounded"/>
+              <textarea name="address" placeholder="Address" required onChange={handleInput} className="w-full border px-3 py-2 rounded"/>
+              <button type="submit" className="w-full bg-yellow-600 text-white py-3 rounded-lg">
+                Confirm Order
+              </button>
+            </form>
+          )}
+
+          {orderConfirmed && (
+            <div className="text-center mt-6 text-green-600 font-bold text-lg">
+              ✅ Order Confirmed! Invoice Downloaded.
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
